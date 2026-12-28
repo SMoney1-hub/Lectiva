@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
 import {
   Camera,
   CameraOff,
@@ -8,6 +9,7 @@ import {
   ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
+import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import {
   createSession,
@@ -37,6 +39,7 @@ export const ClassroomLobbyPage: React.FC<{
   const { profile } = useAuth();
   const [session, setSession] = useState<Session | null>(null);
   const [lkStatus, setLkStatus] = useState<LiveKitStatusResponse | null>(null);
+  const [lkApiUnavailable, setLkApiUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [creatingInstant, setCreatingInstant] = useState(false);
@@ -54,13 +57,25 @@ export const ClassroomLobbyPage: React.FC<{
     (async () => {
       setLoading(true);
       setLoadError(null);
-      try {
-        const res = await fetch('/api/livekit/status').then(
-          (r) => r.json() as Promise<LiveKitStatusResponse>
-        );
-        if (!active) return;
-        setLkStatus(res);
+      setLkApiUnavailable(false);
 
+      // Fetch media server status independently so a non-JSON API response never blocks session lookup.
+      const statusPromise = (async () => {
+        try {
+          const response = await fetch('/api/livekit/status');
+          const contentType = response.headers.get('content-type') ?? '';
+          if (!response.ok || !contentType.includes('application/json')) {
+            if (active) setLkApiUnavailable(true);
+            return;
+          }
+          const data = (await response.json()) as LiveKitStatusResponse;
+          if (active) setLkStatus(data);
+        } catch {
+          if (active) setLkApiUnavailable(true);
+        }
+      })();
+
+      try {
         let found: Session | null = null;
         if (sessionId && !sessionId.startsWith('crs_')) {
           try {
@@ -94,6 +109,7 @@ export const ClassroomLobbyPage: React.FC<{
           setLoadError(err instanceof Error ? err.message : 'Lobby failed to load.');
         }
       } finally {
+        await statusPromise;
         if (active) setLoading(false);
       }
     })();
@@ -103,9 +119,29 @@ export const ClassroomLobbyPage: React.FC<{
     };
   }, [sessionId, courseId, profile?.uid, isHost]);
 
+  // Keep lobby session status synced in real time so ended classes close immediately.
+  useEffect(() => {
+    const activeSessionId = session?.id;
+    if (!activeSessionId || !profile) return;
+    const unsub = onSnapshot(
+      doc(db, 'sessions', activeSessionId),
+      (snap) => {
+        if (!snap.exists()) {
+          setSession(null);
+          return;
+        }
+        setSession(snap.data() as Session);
+      },
+      () => {
+        // Ignore transient listener errors; initial load already handled errors.
+      }
+    );
+    return unsub;
+  }, [session?.id, profile?.uid]);
+
   const handleCreateInstantSession = async () => {
     if (!profile) return;
-    const effectiveCourseId = courseId || (sessionId.startsWith('crs_') ? sessionId : '');
+    const effectiveCourseId = courseId || session?.courseId || (sessionId.startsWith('crs_') ? sessionId : '');
     if (!effectiveCourseId) {
       onNavigate('/classrooms');
       return;
@@ -113,6 +149,19 @@ export const ClassroomLobbyPage: React.FC<{
     setCreatingInstant(true);
     setLoadError(null);
     try {
+      const existing = (await listSessionsForTeacher(profile.uid)).filter((s) => s.courseId === effectiveCourseId);
+      const reusable =
+        existing.find((s) => s.status === 'live') ??
+        existing.find((s) => s.status === 'scheduled');
+      if (reusable) {
+        if (reusable.status === 'scheduled') {
+          await updateSessionState(reusable.id, { status: 'live' });
+        }
+        setSession({ ...reusable, status: 'live' });
+        onNavigate(`/classroom/lobby?sessionId=${encodeURIComponent(reusable.id)}&courseId=${encodeURIComponent(effectiveCourseId)}`);
+        return;
+      }
+
       const course = await getCourse(effectiveCourseId);
       if (!course) {
         setLoadError('Course not found.');
@@ -214,6 +263,42 @@ export const ClassroomLobbyPage: React.FC<{
     );
   }
 
+  if (session.status === 'ended' || session.status === 'cancelled') {
+    const isEnded = session.status === 'ended';
+    return (
+      <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center">
+        <AlertCircle className="mx-auto h-8 w-8 text-slate-400" />
+        <h2 className="mt-3 text-lg font-semibold text-slate-900">
+          {isEnded ? 'This lecture has ended' : 'This lecture was cancelled'}
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          {isEnded
+            ? `"${session.title}" has already been ended by the host and can no longer be joined.`
+            : `"${session.title}" was cancelled by the host.`}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {isHost && (
+            <button
+              type="button"
+              disabled={creatingInstant}
+              onClick={() => void handleCreateInstantSession()}
+              className="rounded-lg bg-academic-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-900 disabled:opacity-60"
+            >
+              {creatingInstant ? 'Starting...' : 'Start New Live Class'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('/schedule')}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Back to Schedule
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const requiresConsent = session.autoRecord || session.isRecording;
 
   return (
@@ -286,6 +371,10 @@ export const ClassroomLobbyPage: React.FC<{
               </div>
               {lkStatus?.configured ? (
                 <p>LiveKit connected ({lkStatus.provider === 'livekit_cloud' ? 'LiveKit Cloud' : 'Self-hosted'}). Capacity target: up to {lkStatus.maxParticipants} participants.</p>
+              ) : lkApiUnavailable ? (
+                <p className="text-amber-900">
+                  LiveKit API endpoint could not be reached on this URL. You can still enter the classroom for chat, polls, and attendance; if you are using a shared/published link, republish the app to activate the live video server.
+                </p>
               ) : (
                 <p className="text-amber-900">
                   LiveKit video server is not configured yet (<span className="font-mono">{lkStatus?.missingEnvVars.join(', ') || 'LIVEKIT_*'}</span>). You can still enter the live classroom for real-time whiteboard, chat, announcements, polls, Q&amp;A, and attendance.

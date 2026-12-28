@@ -560,6 +560,20 @@ wss.on('connection', (ws) => {
         room.participants.delete(targetUid);
         broadcastRoom(room, { type: 'room:state', state: serializeRoomState(room) });
       }
+      return;
+    }
+
+    if (type === 'classroom:end' && isHost) {
+      const endMsg = JSON.stringify({ type: 'room:ended' });
+      for (const participant of room.participants.values()) {
+        if (participant.ws.readyState === WebSocket.OPEN) {
+          participant.ws.send(endMsg);
+          if (participant.uid !== joinedUid) {
+            participant.ws.close();
+          }
+        }
+      }
+      rooms.delete(joinedSessionId);
     }
   });
 

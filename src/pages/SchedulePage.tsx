@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, Clock, Plus, Radio, Trash2, Video, X } from 'lucide-react';
+import { Calendar, Clock, Plus, Radio, Square, Trash2, Video, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useToast } from '../components/Toast';
+import { ConfirmDialog, useToast } from '../components/Toast';
 import {
   createNotification,
   createSession,
+  deleteSession,
   listClassroomsForTeacher,
   listSessionsForCourse,
   listSessionsForTeacher,
@@ -57,6 +58,8 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({ mode = 'schedule', o
 
   const [rescheduleTarget, setRescheduleTarget] = useState<Session | null>(null);
   const [rescheduleStart, setRescheduleStart] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Session | null>(null);
+  const [busySessionId, setBusySessionId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!profile) return;
@@ -217,6 +220,34 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({ mode = 'schedule', o
       await loadData();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to reschedule session.', 'error');
+    }
+  };
+
+  const handleEndSession = async (session: Session) => {
+    setBusySessionId(session.id);
+    try {
+      await updateSessionState(session.id, { status: 'ended', isRecording: false });
+      toast('Live lecture ended.', 'success');
+      await loadData();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not end live session.', 'error');
+    } finally {
+      setBusySessionId(null);
+    }
+  };
+
+  const handleConfirmDeleteSession = async () => {
+    if (!deleteTarget) return;
+    setBusySessionId(deleteTarget.id);
+    try {
+      await deleteSession(deleteTarget.id);
+      toast('Lecture session deleted.', 'success');
+      setDeleteTarget(null);
+      await loadData();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not delete session.', 'error');
+    } finally {
+      setBusySessionId(null);
     }
   };
 
@@ -414,6 +445,18 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({ mode = 'schedule', o
                     {isTeacher && ses.status === 'scheduled' ? 'Start Lobby' : 'Join Lobby'}
                   </button>
                 )}
+                {isTeacher && ses.status === 'live' && (ses.teacherId === profile?.uid || profile?.role === 'super_admin') && (
+                  <button
+                    type="button"
+                    disabled={busySessionId === ses.id}
+                    onClick={() => void handleEndSession(ses)}
+                    aria-label={`End ${ses.title}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    <Square className="h-3.5 w-3.5" />
+                    {busySessionId === ses.id ? 'Ending...' : 'End Class'}
+                  </button>
+                )}
                 {isTeacher && ses.status === 'scheduled' && (
                   <>
                     <button
@@ -436,6 +479,18 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({ mode = 'schedule', o
                       Cancel
                     </button>
                   </>
+                )}
+                {isTeacher && (ses.status === 'ended' || ses.status === 'cancelled') && (ses.teacherId === profile?.uid || profile?.role === 'super_admin') && (
+                  <button
+                    type="button"
+                    disabled={busySessionId === ses.id}
+                    onClick={() => setDeleteTarget(ses)}
+                    aria-label={`Delete ${ses.title}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
                 )}
               </div>
             </article>
@@ -619,6 +674,16 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({ mode = 'schedule', o
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete lecture session?"
+        description={`This permanently removes "${deleteTarget?.title ?? ''}" from your schedule.`}
+        confirmLabel="Delete Session"
+        destructive
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDeleteSession()}
+      />
     </div>
   );
 };

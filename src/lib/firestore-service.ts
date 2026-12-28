@@ -730,6 +730,14 @@ export async function updateSessionState(
   }
 }
 
+export async function deleteSession(sessionId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'sessions', sessionId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `sessions/${sessionId}`);
+  }
+}
+
 export async function sendSessionMessage(params: {
   sessionId: string;
   senderId: string;

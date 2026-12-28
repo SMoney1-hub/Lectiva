@@ -26,7 +26,7 @@ import {
   Video,
   VolumeX,
 } from 'lucide-react';
-import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../components/Toast';
@@ -99,8 +99,13 @@ export const LiveClassroomPage: React.FC<{
 
   // Screen share preview (real browser getDisplayMedia)
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
   const screenVideoRef = useRef<HTMLVideoElement | null>(null);
   const [slideUrl, setSlideUrl] = useState('');
+
+  useEffect(() => {
+    screenStreamRef.current = screenStream;
+  }, [screenStream]);
 
   // Poll composer state
   const [pollQuestion, setPollQuestion] = useState('');
@@ -119,8 +124,27 @@ export const LiveClassroomPage: React.FC<{
     if (!profile) return;
     let cancelled = false;
     (async () => {
-      const ses = await getSession(sessionId);
-      if (cancelled || !ses) return;
+      let ses: Session | null = null;
+      try {
+        ses = await getSession(sessionId);
+      } catch (err) {
+        if (!cancelled) {
+          notify(err instanceof Error ? err.message : 'Unable to load lecture session.', 'error');
+          onNavigate('/schedule');
+        }
+        return;
+      }
+      if (cancelled) return;
+      if (!ses) {
+        notify('This lecture session could not be found.', 'error');
+        onNavigate('/schedule');
+        return;
+      }
+      if (ses.status === 'ended' || ses.status === 'cancelled') {
+        notify(ses.status === 'ended' ? 'This lecture has already ended.' : 'This lecture was cancelled.', 'info');
+        onNavigate('/schedule');
+        return;
+      }
       setSession(ses);
       setMode(ses.mode);
       setLocked(ses.locked);
@@ -169,15 +193,18 @@ export const LiveClassroomPage: React.FC<{
               canPublish: isHost,
             }),
           });
-          if (res.ok) {
+          const contentType = res.headers.get('content-type') ?? '';
+          if (res.ok && contentType.includes('application/json')) {
             const payload = (await res.json()) as { token: string; url: string };
             if (!cancelled) {
               setLkToken(payload);
               setStage('video');
             }
-          } else {
+          } else if (contentType.includes('application/json')) {
             const errBody = (await res.json()) as { missingEnvVars?: string[] };
             if (!cancelled) setLkMissing(errBody.missingEnvVars ?? ['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']);
+          } else if (!cancelled) {
+            setLkMissing(['API_UNAVAILABLE']);
           }
         }
       } catch {
@@ -193,6 +220,38 @@ export const LiveClassroomPage: React.FC<{
       }
     };
   }, [sessionId, profile?.uid]);
+
+  // Real-time session status listener so ending a class from any device exits all participants.
+  useEffect(() => {
+    if (!profile) return;
+    const unsub = onSnapshot(
+      doc(db, 'sessions', sessionId),
+      (snap) => {
+        if (!snap.exists()) {
+          screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+          notify('This lecture session was removed.', 'info');
+          onNavigate('/schedule');
+          return;
+        }
+        const latest = snap.data() as Session;
+        setSession(latest);
+        if (latest.status === 'ended' || latest.status === 'cancelled') {
+          screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+          if (!isHost) {
+            notify(
+              latest.status === 'ended' ? 'The host has ended this lecture.' : 'This lecture was cancelled.',
+              'info'
+            );
+            onNavigate('/schedule');
+          }
+        }
+      },
+      () => {
+        // Ignore transient listener errors.
+      }
+    );
+    return unsub;
+  }, [sessionId, profile?.uid, isHost]);
 
   // Session elapsed timer
   useEffect(() => {
@@ -269,6 +328,10 @@ export const LiveClassroomPage: React.FC<{
         } else if (msg.type === 'room:removed') {
           notify('You have been removed from the classroom by the host.', 'error');
           onNavigate('/dashboard');
+        } else if (msg.type === 'room:ended') {
+          screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+          notify('The host has ended this lecture.', 'info');
+          onNavigate('/schedule');
         }
       } catch {
         // Ignore malformed messages
@@ -333,14 +396,25 @@ export const LiveClassroomPage: React.FC<{
     const next = !isRecording;
     if (next) {
       const idToken = await getIdToken();
-      const res = await fetch('/api/livekit/recording/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken ?? ''}` },
-        body: JSON.stringify({ sessionId: session.id, courseId: session.courseId }),
-      });
+      let res: Response;
+      try {
+        res = await fetch('/api/livekit/recording/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken ?? ''}` },
+          body: JSON.stringify({ sessionId: session.id, courseId: session.courseId }),
+        });
+      } catch {
+        notify('Recording service is currently unreachable.', 'error');
+        return;
+      }
       if (!res.ok) {
-        const err = (await res.json()) as { error?: string };
-        notify(err.error ?? 'Configure LiveKit Egress and storage to record video.', 'error');
+        const contentType = res.headers.get('content-type') ?? '';
+        if (contentType.includes('application/json')) {
+          const err = (await res.json()) as { error?: string };
+          notify(err.error ?? 'Configure LiveKit Egress and storage to record video.', 'error');
+        } else {
+          notify('Recording endpoint is unavailable on this deployment.', 'error');
+        }
         return;
       }
       await createRecordingRecord({
@@ -360,9 +434,19 @@ export const LiveClassroomPage: React.FC<{
 
   const handleEndSession = async () => {
     if (!session) return;
-    await updateSessionState(session.id, { status: 'ended', isRecording: false });
-    notify('Lecture session ended.', 'success');
-    onNavigate('/schedule');
+    try {
+      screenStream?.getTracks().forEach((t) => t.stop());
+      setScreenStream(null);
+      if (session.status !== 'ended') {
+        await updateSessionState(session.id, { status: 'ended', isRecording: false });
+      }
+      sendWs({ type: 'classroom:end' });
+      setSession({ ...session, status: 'ended', isRecording: false });
+      notify('Lecture session ended.', 'success');
+      onNavigate('/schedule');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not end lecture session.', 'error');
+    }
   };
 
   const handleLeave = () => {
@@ -526,12 +610,23 @@ export const LiveClassroomPage: React.FC<{
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center p-8">
                   <Video className="h-10 w-10 text-slate-500" />
-                  <h3 className="mt-3 text-base font-semibold text-white">LiveKit video is not configured</h3>
-                  <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-400">
-                    To connect real-time audio/video streams (up to 300 participants via selective SFU subscriptions), set{' '}
-                    <span className="font-mono text-slate-200">{(lkMissing ?? ['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']).join(', ')}</span>{' '}
-                    on the server environment. Meanwhile, whiteboard, chat, polls, hand raises, and attendance remain fully synced in real time.
-                  </p>
+                  {lkMissing?.includes('API_UNAVAILABLE') ? (
+                    <>
+                      <h3 className="mt-3 text-base font-semibold text-white">LiveKit video service unavailable</h3>
+                      <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-400">
+                        The live video token endpoint (<span className="font-mono text-slate-200">/api/livekit/token</span>) could not be reached on this URL. If you are viewing a published/shared link, republish the app so the backend server is up to date.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="mt-3 text-base font-semibold text-white">LiveKit video is not configured</h3>
+                      <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-400">
+                        To connect real-time audio/video streams (up to 300 participants via selective SFU subscriptions), set{' '}
+                        <span className="font-mono text-slate-200">{(lkMissing ?? ['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']).join(', ')}</span>{' '}
+                        on the server environment. Meanwhile, whiteboard, chat, polls, hand raises, and attendance remain fully synced in real time.
+                      </p>
+                    </>
+                  )}
                 </div>
               )
             )}
