@@ -1,0 +1,468 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Public profile record for a Lectiva user (no PII such as email).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["student", "teacher", "institution_admin", "super_admin"] },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "subjects": { "type": "string", "maxLength": 300 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "onboarded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "role", "timezone", "accountStatus", "onboarded", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII and notification preferences readable only by the owner or super admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "emailVerified": { "type": "boolean" },
+        "notifyLectures": { "type": "boolean" },
+        "notifyAssignments": { "type": "boolean" },
+        "notifyMaterials": { "type": "boolean" },
+        "notifyAnnouncements": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Educational institution workspace isolated by organizationId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "type": { "type": "string", "enum": ["school", "university", "college", "training_center", "tutoring_academy"] },
+        "officialEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "logoURL": { "type": "string", "maxLength": 500 },
+        "brandColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "type", "country", "ownerId", "status", "createdAt", "updatedAt"]
+    },
+    "Membership": {
+      "title": "Membership",
+      "description": "Links users to institutions with specific institutional roles.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["institution_admin", "teacher", "student"] },
+        "status": { "type": "string", "enum": ["invited", "active", "removed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "userId", "role", "status", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Academic course belonging to an educator and optionally an institution.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "courseCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "joinCode": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "requireApproval": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "subject", "courseCode", "joinCode", "teacherId", "teacherName", "status", "requireApproval", "createdAt", "updatedAt"]
+    },
+    "CourseModule": {
+      "title": "CourseModule",
+      "description": "Ordered module inside a course containing lessons and resources.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "lessonText": { "type": "string", "maxLength": 8000 },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "title", "order", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student enrolment link to a course with lifecycle state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "active", "removed"] },
+        "method": { "type": "string", "enum": ["code", "invite_link", "manual"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "studentId", "teacherId", "status", "method", "createdAt", "updatedAt"]
+    },
+    "JoinCode": {
+      "title": "JoinCode",
+      "description": "Lookup index for course and classroom joining codes.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "requireApproval": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "courseId", "courseTitle", "teacherId", "teacherName", "requireApproval", "active", "updatedAt"]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Reusable virtual classroom room tied to a course.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "joinCode": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "waitingRoomEnabled": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "allowStudentScreenShare": { "type": "boolean" },
+        "defaultAutoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "name", "joinCode", "teacherId", "waitingRoomEnabled", "locked", "allowStudentScreenShare", "defaultAutoRecord", "createdAt", "updatedAt"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "Individual scheduled or live lecture session under a course.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "classroomId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "scheduledStart": { "type": "string", "maxLength": 64 },
+        "scheduledEnd": { "type": "string", "maxLength": 64 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "recurrence": { "type": "string", "enum": ["none", "daily", "weekly", "biweekly"] },
+        "autoRecord": { "type": "boolean" },
+        "isRecording": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["lecture", "discussion", "qa", "break"] },
+        "status": { "type": "string", "enum": ["scheduled", "live", "ended", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "classroomId", "title", "teacherId", "scheduledStart", "scheduledEnd", "timezone", "recurrence", "autoRecord", "isRecording", "locked", "mode", "status", "createdAt", "updatedAt"]
+    },
+    "SessionMessage": {
+      "title": "SessionMessage",
+      "description": "Live classroom chat message or teacher announcement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["teacher", "moderator", "student", "institution_admin", "super_admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "isAnnouncement": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sessionId", "senderId", "senderName", "senderRole", "text", "isAnnouncement", "createdAt"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Automatic or audited attendance record per student and session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "joinTime": { "type": "string", "maxLength": 64 },
+        "leaveTime": { "type": "string", "maxLength": 64 },
+        "durationMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["present", "late", "early_departure", "absent"] },
+        "correctedBy": { "type": "string", "maxLength": 128 },
+        "correctionNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sessionId", "courseId", "studentId", "teacherId", "joinTime", "durationMinutes", "status", "createdAt", "updatedAt"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Learning material metadata referencing stored documents or external links.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "moduleId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "fileType": { "type": "string", "enum": ["pdf", "doc", "ppt", "image", "video_link", "other"] },
+        "resourceUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "fileSizeLabel": { "type": "string", "maxLength": 40 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "allowDownload": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "title", "fileType", "resourceUrl", "teacherId", "allowDownload", "createdAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Coursework assignment created by a teacher.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "instructions": { "type": "string", "maxLength": 4000 },
+        "dueDate": { "type": "string", "maxLength": 64 },
+        "maxMarks": { "type": "integer" },
+        "submissionType": { "type": "string", "enum": ["written", "file_link", "both"] },
+        "attachmentUrl": { "type": "string", "maxLength": 1000 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "title", "dueDate", "maxMarks", "submissionType", "teacherId", "createdAt", "updatedAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student submission for an assignment with grading status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assignmentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "writtenAnswer": { "type": "string", "maxLength": 6000 },
+        "fileUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["submitted", "late", "returned"] },
+        "marksAwarded": { "type": "number" },
+        "feedback": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "assignmentId", "courseId", "studentId", "teacherId", "status", "createdAt", "updatedAt"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Timed quiz or assessment belonging to a course.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "timeLimitMinutes": { "type": "integer" },
+        "totalMarks": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "title", "timeLimitMinutes", "totalMarks", "published", "teacherId", "createdAt", "updatedAt"]
+    },
+    "QuizQuestion": {
+      "title": "QuizQuestion",
+      "description": "Question belonging to a quiz.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "quizId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["mcq", "true_false", "short_answer"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string", "maxLength": 500 },
+        "marks": { "type": "integer" },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "quizId", "teacherId", "type", "prompt", "correctAnswer", "marks", "order", "createdAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Student quiz attempt and auto-graded result.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "quizId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "score": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "percentage": { "type": "number" },
+        "needsManualReview": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "quizId", "courseId", "studentId", "teacherId", "score", "totalMarks", "percentage", "needsManualReview", "createdAt"]
+    },
+    "Recording": {
+      "title": "Recording",
+      "description": "Lecture recording metadata referencing private object storage.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "recording", "processing", "ready", "failed"] },
+        "storageRef": { "type": "string", "maxLength": 500 },
+        "durationSeconds": { "type": "integer" },
+        "publishedToStudents": { "type": "boolean" },
+        "startTime": { "type": "string", "maxLength": 64 },
+        "endTime": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sessionId", "courseId", "title", "teacherId", "status", "durationSeconds", "publishedToStudents", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app notification delivered to a specific user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["enrolment", "material", "lecture", "cancellation", "assignment", "quiz", "recording", "announcement"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "link": { "type": "string", "maxLength": 200 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "senderId", "category", "title", "body", "read", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Course or institutional announcement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "title", "body", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail for sensitive actions and attendance corrections.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 600 },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorId", "action", "targetType", "targetId", "createdAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "User complaint or moderation report managed by super admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "details": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "reviewing", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reporterId", "subject", "details", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "Public user profile records" },
+    "/users/{userId}/private/{docId}": { "schema": { "$ref": "#/entities/UserPrivateInfo" }, "description": "Isolated user PII and preferences" },
+    "/organizations/{orgId}": { "schema": { "$ref": "#/entities/Organization" }, "description": "Institutional workspaces" },
+    "/memberships/{membershipId}": { "schema": { "$ref": "#/entities/Membership" }, "description": "User-to-organization memberships" },
+    "/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" }, "description": "Courses owned by educators or organizations" },
+    "/courses/{courseId}/modules/{moduleId}": { "schema": { "$ref": "#/entities/CourseModule" }, "description": "Course modules and lessons" },
+    "/enrollments/{enrollmentId}": { "schema": { "$ref": "#/entities/Enrollment" }, "description": "Course student enrolments" },
+    "/joinCodes/{code}": { "schema": { "$ref": "#/entities/JoinCode" }, "description": "Secure course joining code lookup" },
+    "/classrooms/{classroomId}": { "schema": { "$ref": "#/entities/Classroom" }, "description": "Virtual classrooms" },
+    "/sessions/{sessionId}": { "schema": { "$ref": "#/entities/Session" }, "description": "Scheduled and live lecture sessions" },
+    "/sessions/{sessionId}/messages/{messageId}": { "schema": { "$ref": "#/entities/SessionMessage" }, "description": "Live classroom chat and announcements" },
+    "/attendance/{attendanceId}": { "schema": { "$ref": "#/entities/Attendance" }, "description": "Session attendance records" },
+    "/materials/{materialId}": { "schema": { "$ref": "#/entities/Material" }, "description": "Learning material library metadata" },
+    "/assignments/{assignmentId}": { "schema": { "$ref": "#/entities/Assignment" }, "description": "Course assignments" },
+    "/submissions/{submissionId}": { "schema": { "$ref": "#/entities/Submission" }, "description": "Student assignment submissions" },
+    "/quizzes/{quizId}": { "schema": { "$ref": "#/entities/Quiz" }, "description": "Course quizzes" },
+    "/quizQuestions/{questionId}": { "schema": { "$ref": "#/entities/QuizQuestion" }, "description": "Quiz questions" },
+    "/quizAttempts/{attemptId}": { "schema": { "$ref": "#/entities/QuizAttempt" }, "description": "Student quiz attempts" },
+    "/recordings/{recordingId}": { "schema": { "$ref": "#/entities/Recording" }, "description": "Lecture recording metadata" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "User notifications" },
+    "/announcements/{announcementId}": { "schema": { "$ref": "#/entities/Announcement" }, "description": "Course and organization announcements" },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable system audit logs" },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/Report" }, "description": "Reports and complaints" }
+  }
+}

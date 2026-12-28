@@ -1,0 +1,66 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidFileSize(maxBytes) {
+      return request.resource.size > 0 && request.resource.size <= maxBytes;
+    }
+
+    function isAllowedEduType() {
+      return request.resource.contentType.matches('application/pdf')
+        || request.resource.contentType.matches('image/(jpeg|png|webp|gif)')
+        || request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|presentationml\\.presentation)')
+        || request.resource.contentType.matches('application/msword')
+        || request.resource.contentType.matches('application/vnd\\.ms-powerpoint')
+        || request.resource.contentType.matches('text/plain');
+    }
+
+    // User profile avatars
+    match /avatars/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && isValidFileSize(5 * 1024 * 1024);
+    }
+
+    // Organization logos
+    match /organizations/{orgId}/logo/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn()
+        && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && isValidFileSize(5 * 1024 * 1024);
+    }
+
+    // Course learning materials (max 25MB)
+    match /courses/{courseId}/materials/{teacherId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == teacherId
+        && isAllowedEduType()
+        && isValidFileSize(25 * 1024 * 1024);
+    }
+
+    // Student assignment submissions (max 20MB)
+    match /courses/{courseId}/submissions/{studentId}/{fileName} {
+      allow read: if isSignedIn() && request.auth.uid == studentId;
+      allow write: if isSignedIn()
+        && request.auth.uid == studentId
+        && isAllowedEduType()
+        && isValidFileSize(20 * 1024 * 1024);
+    }
+
+    // Recordings are written strictly by server/egress credentials, never client uploads
+    match /recordings/{courseId}/{sessionId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}

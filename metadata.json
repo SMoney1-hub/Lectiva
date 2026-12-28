@@ -1,0 +1,6 @@
+{
+  "name": "Lectiva",
+  "description": "Online learning management system and virtual classroom platform built by CoreStack Digital. Learn. Connect. Excel.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

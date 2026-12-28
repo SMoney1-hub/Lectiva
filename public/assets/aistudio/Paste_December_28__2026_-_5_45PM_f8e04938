@@ -1,0 +1,1314 @@
+# GOOGLE AI STUDIO MASTER DEVELOPMENT PROMPT — LECTIVA
+
+## 1. PROJECT OVERVIEW
+
+Build a complete, production-oriented online learning and virtual classroom platform called **LECTIVA**.
+
+**Brand tagline:** Learn. Connect. Excel.
+
+**Parent company:** CoreStack Digital.
+
+**Product category:** Online Learning Management System (LMS) and Virtual Classroom Platform.
+
+Lectiva is designed to help individual teachers, tutors, schools, universities and educational organisations create courses, manage students, schedule lectures and conduct interactive online classes.
+
+The platform must support both individual educators and educational institutions.
+
+The initial platform must be completely free to use. Do not implement payment gateways, subscriptions, paid plans, commissions, billing or monetisation features at this stage.
+
+The goal is to build a complete, reliable, secure and scalable educational platform that can eventually serve users across Africa and internationally.
+
+Do not build a simple demo or static UI prototype. Build a functional application with real authentication, database operations, permissions, classroom functionality and persistent data.
+
+---
+
+# 2. TECHNOLOGY STACK
+
+Use the following technologies:
+
+### Frontend
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Lucide icons.
+- Responsive design.
+- Progressive Web App (PWA).
+
+### Backend and data
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Storage or an appropriate private object-storage solution.
+- Node.js backend API.
+- Firebase Admin SDK.
+- Firebase Cloud Messaging for push notifications.
+
+### Live classroom
+- LiveKit Cloud.
+- LiveKit React SDK.
+- LiveKit server SDK.
+- LiveKit Egress for recording.
+
+### Deployment
+- Vercel for frontend hosting.
+- Secure backend deployment with an appropriate Node.js hosting environment.
+- Firebase for authentication and application data.
+
+Keep the architecture modular so LiveKit Cloud can eventually be replaced by self-hosted LiveKit without rewriting the entire application.
+
+Never expose Firebase Admin credentials, LiveKit API secrets or other private environment variables in frontend code.
+
+---
+
+# 3. BRAND IDENTITY AND DESIGN SYSTEM
+
+Create a premium, modern academic identity for Lectiva.
+
+### Brand personality
+- Academic.
+- Intelligent.
+- Trustworthy.
+- Innovative.
+- Professional.
+- International.
+
+### Colour direction
+Use:
+- Deep academic blue as the primary colour.
+- White as the main background.
+- Subtle teal as a secondary accent.
+- Soft neutral grey for surfaces.
+- Dark navy for important text.
+
+Avoid excessive gradients, unnecessary animations, cluttered interfaces and overly decorative elements.
+
+### Typography
+Use a clean, modern font such as Inter or Plus Jakarta Sans.
+
+### Logo
+Create a distinctive, simple academic technology logo for Lectiva.
+
+The logo should work on:
+- Website header.
+- Mobile application icon.
+- Login screens.
+- Classroom interface.
+- Emails and notifications.
+
+### Branding rules
+Lectiva must be the primary public-facing brand.
+
+Include a subtle footer credit:
+
+"Built by CoreStack Digital."
+
+Institutions should eventually be able to upload their own logos, select approved brand colours and customise their organisation workspace without removing the Lectiva identity entirely.
+
+---
+
+# 4. USER ROLES AND PERMISSIONS
+
+Implement four main user roles.
+
+## A. PLATFORM SUPER ADMIN
+
+This role manages the entire Lectiva ecosystem.
+
+Capabilities:
+- View platform-wide statistics.
+- Manage users.
+- Manage institutions.
+- View registered teachers.
+- View registered students.
+- Suspend and reactivate accounts.
+- Manage reports and complaints.
+- Monitor classrooms and sessions.
+- Review system activity.
+- Manage platform settings.
+- View technical health information.
+
+Super-admin privileges must be assigned securely from the backend, never through public registration.
+
+## B. INDIVIDUAL TEACHER
+
+Individual educators must be able to:
+
+- Register independently.
+- Create a professional teaching profile.
+- Create courses.
+- Create classrooms.
+- Schedule lectures.
+- Invite students.
+- Generate classroom invitation links.
+- Generate classroom joining codes.
+- Manually enrol students.
+- Upload learning materials.
+- Create assignments.
+- Create quizzes.
+- Conduct live lectures.
+- Record lectures.
+- Manage attendance.
+- Review student submissions.
+- Monitor student progress.
+
+## C. INSTITUTION ADMIN
+
+Institutions should have their own isolated workspace.
+
+Capabilities:
+- Register an institution.
+- Configure institution information.
+- Upload institution logo.
+- Invite administrators.
+- Add and manage teachers.
+- Add and manage students.
+- Create and manage courses.
+- Assign teachers to courses.
+- Monitor classroom sessions.
+- View attendance.
+- View academic activity.
+- Manage organisation settings.
+- Customise institutional branding.
+
+Institution administrators must only access their own organisation's data.
+
+## D. STUDENT
+
+Students should be able to:
+
+- Create an account.
+- Join courses.
+- Join live classrooms.
+- View upcoming lectures.
+- Access course materials.
+- Download permitted documents.
+- Participate in live discussions.
+- Raise their hands.
+- Submit assignments.
+- Take quizzes.
+- View lecture recordings.
+- Track academic progress.
+- Receive notifications.
+
+A single student account must be able to belong to multiple courses and institutions.
+
+A teacher must also be able to operate independently while belonging to an institution.
+
+---
+
+# 5. AUTHENTICATION AND ONBOARDING
+
+Implement Firebase Authentication.
+
+Support:
+- Email and password registration.
+- Email and password login.
+- Google sign-in.
+- Password recovery.
+- Email verification.
+- Secure logout.
+
+Create a professional onboarding experience.
+
+### Registration choices
+
+Present two options:
+
+1. Join as an individual educator.
+2. Register as an educational institution.
+
+Students can register through the student registration flow or join through a course invitation.
+
+### Student registration
+Collect:
+- Full name.
+- Email address.
+- Password.
+- Optional profile image.
+
+### Teacher registration
+Collect:
+- Full name.
+- Email.
+- Password.
+- Profile image.
+- Teaching subjects or areas of expertise.
+- Optional biography.
+
+### Institution registration
+Collect:
+- Institution name.
+- Institution type.
+- Official email.
+- Country.
+- Logo.
+- Administrator details.
+
+Implement secure account and role management.
+
+Never allow users to change their role to super-admin or institution administrator through client-side profile editing.
+
+---
+
+# 6. APPLICATION DASHBOARDS
+
+Create different dashboards for each user role.
+
+## A. TEACHER DASHBOARD
+
+Main navigation:
+
+- Dashboard.
+- My Courses.
+- Classrooms.
+- Schedule.
+- Students.
+- Learning Materials.
+- Assignments.
+- Quizzes.
+- Recordings.
+- Notifications.
+- Settings.
+
+Dashboard overview should display:
+
+- Total students.
+- Active courses.
+- Upcoming lectures.
+- Recent classroom activity.
+- Recent assignments.
+- Attendance overview.
+- Quick actions.
+
+Quick actions:
+- Create course.
+- Schedule lecture.
+- Start live class.
+- Upload material.
+- Create assignment.
+
+## B. STUDENT DASHBOARD
+
+Main navigation:
+
+- Dashboard.
+- My Courses.
+- Join Classroom.
+- Schedule.
+- Learning Materials.
+- Assignments.
+- Quizzes.
+- Recordings.
+- Notifications.
+- Settings.
+
+Dashboard overview:
+- Enrolled courses.
+- Upcoming lectures.
+- Next live class.
+- Pending assignments.
+- Recent materials.
+- Recent recordings.
+- Learning progress.
+
+Display a prominent "Join Class" action when a scheduled classroom is available.
+
+## C. INSTITUTION ADMIN DASHBOARD
+
+Navigation:
+
+- Overview.
+- Teachers.
+- Students.
+- Courses.
+- Classrooms.
+- Schedule.
+- Attendance.
+- Reports.
+- Organisation Settings.
+
+Include organisation-wide statistics and management tools.
+
+## D. SUPER ADMIN DASHBOARD
+
+Navigation:
+
+- Overview.
+- Users.
+- Teachers.
+- Students.
+- Institutions.
+- Classrooms.
+- Reports.
+- Audit Logs.
+- Platform Settings.
+
+Create a professional administration interface with search, filters, pagination and detailed record views.
+
+---
+
+# 7. COURSE MANAGEMENT SYSTEM
+
+Teachers must be able to create and manage courses.
+
+Each course should include:
+
+- Course title.
+- Course description.
+- Course image.
+- Subject or category.
+- Course code.
+- Teacher information.
+- Associated institution, if applicable.
+- Course status.
+- Enrolled students.
+
+Courses should support modules and topics.
+
+Each module can contain:
+- Text lessons.
+- PDF documents.
+- Presentation slides.
+- Learning resources.
+- Recorded lectures.
+- Assignments.
+- Quizzes.
+
+Teachers should be able to:
+- Edit courses.
+- Delete courses with confirmation.
+- Publish and unpublish courses.
+- Add and remove modules.
+- Reorder course materials.
+- Manage enrolled students.
+
+Students should only access courses they are authorised to access.
+
+---
+
+# 8. STUDENT ENROLMENT SYSTEM
+
+Implement all three enrolment methods.
+
+### Method 1: Invitation links
+
+Teachers can generate unique invitation links.
+
+Students open the link and:
+- Sign in or register.
+- View course information.
+- Request or complete enrolment according to the teacher's settings.
+
+### Method 2: Classroom and course codes
+
+Generate unique joining codes.
+
+Students can enter the code to find the correct course or classroom.
+
+Codes must be protected against unauthorised access and abuse.
+
+### Method 3: Manual enrolment
+
+Teachers and authorised institution administrators can add students directly.
+
+Provide:
+- Student search.
+- Individual enrolment.
+- Bulk enrolment.
+- Enrolment removal.
+- Enrolment status.
+
+Support pending, active and removed enrolment states.
+
+---
+
+# 9. LIVE CLASSROOM SYSTEM
+
+This is the most important part of Lectiva.
+
+Build a professional real-time virtual classroom using LiveKit.
+
+A classroom should support up to 300 participants.
+
+Do not attempt to render 300 simultaneous video feeds.
+
+Use efficient media subscriptions, active-speaker layouts and controlled participant video publishing.
+
+## Classroom interface
+
+Create a premium, responsive classroom experience.
+
+### Main presentation area
+
+Support:
+- Teacher camera.
+- Screen sharing.
+- Presentation viewing.
+- PDF document viewing.
+- Interactive whiteboard.
+
+### Participants panel
+
+Display:
+- Participant names.
+- Profile images.
+- Teacher identification.
+- Moderator identification.
+- Microphone status.
+- Camera status.
+- Raised hands.
+- Speaking indicators.
+
+### Chat panel
+
+Support:
+- Live messages.
+- Teacher announcements.
+- Message timestamps.
+- Participant identification.
+- Moderation and message removal.
+
+### Bottom classroom toolbar
+
+Include:
+- Microphone control.
+- Camera control.
+- Screen sharing.
+- Raise hand.
+- Chat.
+- Participants.
+- Leave classroom.
+
+## Classroom participation rules
+
+Students must enter with microphones muted and cameras disabled by default.
+
+Teachers control:
+- Which students can unmute.
+- Which students can enable cameras.
+- Who can share screens.
+- Who can become a moderator.
+
+Teachers must be able to mute individual students and all students.
+
+Students must not be able to bypass teacher restrictions.
+
+## Classroom modes
+
+Implement four modes.
+
+### Lecture mode
+- Teacher leads the session.
+- Students listen.
+- Student microphones remain muted unless permission is granted.
+- Teacher presentation receives priority.
+
+### Discussion mode
+- Teacher can invite students to speak.
+- Selected students can enable microphones and cameras.
+- Support interactive discussion.
+
+### Q&A mode
+- Students raise hands.
+- Teacher manages a queue of questions.
+- Teacher can invite students to speak.
+
+### Break mode
+- Teacher temporarily pauses the teaching session.
+- Display a break notification.
+
+Teachers should be able to switch between classroom modes during a live session.
+
+## Additional classroom controls
+
+Include:
+- Start classroom.
+- End classroom.
+- Remove participant.
+- Lock classroom.
+- Admit waiting participants.
+- Mute all.
+- Disable student screen sharing.
+- Change classroom mode.
+- Display classroom duration.
+- View participant count.
+
+Only authorised teachers and moderators can use administrative classroom controls.
+
+## Classroom access
+
+Support enrolled students, invited participants and teacher-approved guests.
+
+Unauthorised users must not enter private classrooms simply by guessing a classroom ID.
+
+Provide a waiting room where appropriate.
+
+Validate access on the backend before issuing LiveKit tokens.
+
+---
+
+# 10. INTERACTIVE WHITEBOARD
+
+Build an interactive teaching whiteboard.
+
+Teachers should be able to:
+- Draw.
+- Write.
+- Erase.
+- Highlight.
+- Add shapes.
+- Change colours.
+- Change brush size.
+- Clear the board.
+- Share the board with participants.
+
+Students should be able to view the whiteboard in real time.
+
+Allow teachers to grant selected students whiteboard editing permissions.
+
+Whiteboard changes must synchronise across participants.
+
+Persist whiteboard snapshots where appropriate.
+
+Do not implement this as a static image or a decorative interface.
+
+---
+
+# 11. SCREEN SHARING AND PRESENTATIONS
+
+Teachers should be able to share:
+- Entire screen.
+- Application window.
+- Browser tab.
+
+Where browser support permits, include audio sharing.
+
+Support presenting PDF documents and slides.
+
+Students should receive the presentation in real time.
+
+Provide presentation controls where appropriate.
+
+Ensure that screen sharing can be stopped immediately by the presenter.
+
+---
+
+# 12. LECTURE RECORDING SYSTEM
+
+Implement both automatic and manual recording.
+
+### Manual recording
+Teachers can start and stop recording during a lecture.
+
+### Automatic recording
+Teachers can enable automatic recording when scheduling a lecture.
+
+Recording must only start under the configured recording and consent policy.
+
+Display a visible recording indicator to all participants.
+
+Use LiveKit Egress for recording.
+
+Store recording metadata in Firestore and video files in private object storage.
+
+Recording records should include:
+- Session ID.
+- Course ID.
+- Teacher ID.
+- Recording status.
+- Start time.
+- End time.
+- Storage reference.
+- Duration.
+- Access permissions.
+
+Recording statuses:
+- Pending.
+- Recording.
+- Processing.
+- Ready.
+- Failed.
+
+Students must only access recordings they are authorised to view.
+
+Teachers should be able to:
+- View recordings.
+- Rename recordings.
+- Delete recordings.
+- Publish recordings to students.
+- Restrict recording access.
+
+Provide recording playback with appropriate loading and error states.
+
+---
+
+# 13. LIVE POLLS AND QUIZZES
+
+Implement live classroom interaction tools.
+
+Teachers can create:
+- Multiple-choice questions.
+- True/false questions.
+- Short-answer questions.
+- Live polls.
+
+During lectures, teachers can launch a poll.
+
+Students submit responses.
+
+Teachers see results in real time.
+
+Support:
+- Response counts.
+- Percentage results.
+- Question timers.
+- Closing polls.
+- Anonymous or identified responses depending on settings.
+
+---
+
+# 14. ASSIGNMENTS AND ASSESSMENTS
+
+Teachers can create assignments.
+
+Each assignment should support:
+- Title.
+- Description.
+- Instructions.
+- Attachments.
+- Due date.
+- Maximum marks.
+- Submission type.
+
+Students can:
+- View assignments.
+- Upload documents.
+- Submit written answers.
+- Submit before deadlines.
+- View submission status.
+
+Teachers can:
+- Review submissions.
+- Award marks.
+- Add feedback.
+- Return submissions.
+- Track late submissions.
+
+Implement a quiz system supporting:
+- Multiple-choice questions.
+- True/false.
+- Short answers.
+- Timed quizzes.
+- Automatic grading where appropriate.
+- Quiz results.
+
+---
+
+# 15. ATTENDANCE SYSTEM
+
+Automatically record classroom attendance.
+
+Capture:
+- Student ID.
+- Session ID.
+- Join timestamp.
+- Leave timestamp.
+- Total participation duration.
+- Attendance status.
+
+Teachers should be able to view:
+- Present students.
+- Absent students.
+- Late arrivals.
+- Early departures.
+- Attendance percentages.
+
+Provide an option for authorised teachers to correct attendance records with an audit trail.
+
+Do not mark a student present simply because they opened a classroom page.
+
+---
+
+# 16. CLASS SCHEDULING
+
+Build a scheduling system.
+
+Teachers can:
+- Create one-time lectures.
+- Schedule recurring lectures.
+- Set start and end times.
+- Select associated courses.
+- Add descriptions.
+- Set classroom access rules.
+- Enable automatic recording.
+- Cancel or reschedule lectures.
+
+Students see their upcoming lectures.
+
+Support timezone-aware date and time handling.
+
+Use the appropriate local timezone for each user, with Africa/Lagos as the default for Nigerian users.
+
+Send notifications when:
+- A lecture is scheduled.
+- A lecture is rescheduled.
+- A lecture is cancelled.
+- A lecture is about to begin.
+- A teacher starts a classroom.
+
+---
+
+# 17. LEARNING MATERIALS
+
+Create a central learning material library.
+
+Support:
+- PDF.
+- DOC/DOCX.
+- PPT/PPTX.
+- Images.
+- Video links.
+- Other permitted educational documents.
+
+Teachers can:
+- Upload materials.
+- Organise materials by course and module.
+- Rename materials.
+- Delete materials.
+- Control student access.
+
+Students can:
+- View materials.
+- Download permitted files.
+- Search available materials.
+
+Implement file validation, upload limits and private access controls.
+
+---
+
+# 18. NOTIFICATION SYSTEM
+
+Implement in-app and push notifications.
+
+Use Firebase Cloud Messaging where supported.
+
+Notification categories:
+- New course enrolment.
+- New learning material.
+- Upcoming lectures.
+- Lecture reminders.
+- Class cancellation.
+- Assignment announcements.
+- Assignment deadlines.
+- Quiz announcements.
+- New recordings.
+- Teacher announcements.
+
+Create a notification centre with:
+- Unread count.
+- Read/unread status.
+- Notification timestamps.
+- Relevant navigation links.
+- Mark as read.
+- Mark all as read.
+
+Allow users to manage notification preferences.
+
+---
+
+# 19. INSTITUTION MANAGEMENT
+
+Institutions must have independent workspaces.
+
+Each organisation should have:
+- Unique organisation ID.
+- Organisation name.
+- Logo.
+- Description.
+- Organisation type.
+- Country.
+- Administrators.
+- Teachers.
+- Students.
+- Courses.
+- Classrooms.
+- Branding settings.
+
+Implement invitation-based staff onboarding.
+
+An institution administrator can invite teachers and assign appropriate permissions.
+
+Teachers can belong to multiple institutions where authorised.
+
+Organisation data must be isolated.
+
+No institution should be able to view or modify another institution's private data.
+
+---
+
+# 20. PROFILE AND SETTINGS
+
+Create profile settings for every user.
+
+Include:
+- Full name.
+- Profile picture.
+- Email.
+- Biography where appropriate.
+- Timezone.
+- Notification preferences.
+- Password management.
+- Account security.
+- Logout.
+
+Institution administrators should have additional organisation settings.
+
+---
+
+# 21. DATABASE ARCHITECTURE
+
+Use Cloud Firestore.
+
+Create the following collections:
+
+- users
+- organizations
+- memberships
+- courses
+- enrollments
+- classrooms
+- sessions
+- attendance
+- materials
+- assignments
+- submissions
+- quizzes
+- quizQuestions
+- quizAttempts
+- recordings
+- notifications
+- announcements
+- auditLogs
+
+Use proper document relationships and indexes.
+
+Every important record should have:
+- Unique ID.
+- Created timestamp.
+- Updated timestamp.
+- Owner or organisation reference where applicable.
+
+Do not place large files or video recordings directly inside Firestore documents.
+
+Store file references and metadata instead.
+
+Create appropriate Firestore security rules and backend validation.
+
+Use server timestamps for important events.
+
+Separate course records from individual lecture session records.
+
+A course can have multiple sessions.
+
+Each session should have its own attendance, recording, participants and lifecycle.
+
+---
+
+# 22. BACKEND API REQUIREMENTS
+
+Create secure backend endpoints for:
+
+### Authentication and profiles
+- Profile management.
+- Role verification.
+- Organisation membership verification.
+
+### Courses
+- Create course.
+- Update course.
+- Delete course.
+- List courses.
+- Enrol students.
+- Remove students.
+
+### Classrooms
+- Create classroom.
+- Schedule classroom.
+- Start session.
+- End session.
+- Join classroom.
+- Generate invitation links.
+- Generate joining codes.
+
+### LiveKit
+- Generate access tokens.
+- Validate classroom permissions.
+- Assign participant roles.
+- Control recording operations.
+- Manage recording callbacks and status updates.
+
+### Assignments
+- Create assignment.
+- Submit assignment.
+- Review submission.
+- Grade assignment.
+
+### Notifications
+- Create notifications.
+- Send push notifications.
+- Mark notifications as read.
+
+Never trust client-submitted role information or permission claims.
+
+Use server-side authorisation for all sensitive operations.
+
+---
+
+# 23. PERFORMANCE AND SCALABILITY
+
+The platform must be designed to support up to 300 participants in a single classroom.
+
+Use:
+- LiveKit SFU architecture.
+- Active speaker detection.
+- Selective media subscriptions.
+- Adaptive video quality.
+- Audio-first fallback for weak connections.
+- Pagination for large lists.
+- Lazy loading.
+- Optimised Firestore queries.
+- Proper caching where appropriate.
+
+Do not automatically subscribe every student to every other student's camera.
+
+Prioritise teacher video and presentation content.
+
+Build for mobile devices and unstable network conditions.
+
+Include reconnection handling.
+
+If a user temporarily loses internet connectivity, attempt to restore the classroom connection without unnecessarily restarting the entire application.
+
+A 300-participant target is an engineering requirement, not an assumed guarantee. Verify it through real capacity testing and LiveKit configuration.
+
+---
+
+# 24. PROGRESSIVE WEB APP
+
+Make Lectiva installable as a PWA.
+
+Include:
+- Web app manifest.
+- App icons.
+- Install prompt.
+- Responsive layouts.
+- Service worker.
+- Appropriate caching.
+- Offline access to previously cached non-sensitive application shell and permitted materials.
+
+Do not claim that live video classrooms work offline.
+
+Provide a proper mobile navigation experience.
+
+---
+
+# 25. UI/UX DESIGN REQUIREMENTS
+
+The application must look like a professional international education SaaS product.
+
+Avoid:
+- Crowded layouts.
+- Excessive cards.
+- Unnecessary gradients.
+- Tiny text.
+- Generic dashboard designs.
+- Inconsistent navigation.
+- Decorative features that do not work.
+
+Use:
+- Clean dashboard layouts.
+- Clear page hierarchy.
+- Consistent spacing.
+- Good typography.
+- Professional icons.
+- Accessible contrast.
+- Loading skeletons.
+- Empty states.
+- Error messages.
+- Confirmation dialogs.
+- Toast notifications.
+
+Design separate responsive experiences for:
+- Desktop.
+- Tablet.
+- Mobile.
+
+The live classroom must have a particularly strong mobile experience.
+
+Build all essential pages:
+1. Landing page.
+2. Login.
+3. Registration.
+4. Onboarding.
+5. Teacher dashboard.
+6. Student dashboard.
+7. Institution dashboard.
+8. Super-admin dashboard.
+9. Course details.
+10. Course creation.
+11. Course management.
+12. Classroom lobby.
+13. Live classroom.
+14. Schedule.
+15. Student management.
+16. Assignment pages.
+17. Quiz pages.
+18. Recording library.
+19. Learning materials.
+20. Notifications.
+21. User settings.
+22. Organisation settings.
+23. User profiles.
+
+---
+
+# 26. LANDING PAGE
+
+Create a professional marketing website for Lectiva.
+
+Hero heading:
+
+"Teaching and Learning, Without Boundaries."
+
+Supporting description:
+
+"One platform for live lectures, interactive classrooms, learning materials and meaningful academic collaboration."
+
+Primary CTA:
+"Get Started"
+
+Secondary CTA:
+"Explore Lectiva"
+
+Showcase:
+- Live virtual classroom.
+- Teacher dashboard.
+- Student learning experience.
+- Course management.
+- Interactive learning tools.
+
+Include sections:
+- How Lectiva works.
+- Features.
+- For teachers.
+- For institutions.
+- For students.
+- Frequently asked questions.
+- Footer.
+
+Include the subtle credit:
+
+"Built by CoreStack Digital."
+
+Do not include fake testimonials, fake statistics or invented institution partnerships.
+
+---
+
+# 27. SECURITY AND PRIVACY
+
+Implement:
+- Firebase Authentication.
+- Firestore security rules.
+- Storage security rules.
+- Backend role verification.
+- Organisation-level isolation.
+- Secure classroom access.
+- Expiring LiveKit tokens.
+- Protected recordings.
+- Rate limiting.
+- Input validation.
+- File upload validation.
+- Audit logs.
+
+Use least-privilege permissions.
+
+Protect personal information and educational records.
+
+Make recording status and recording consent clear to classroom participants.
+
+Do not allow users to access private recordings through predictable URLs.
+
+---
+
+# 28. ENVIRONMENT VARIABLES
+
+Create an `.env.example` file.
+
+Include placeholders for:
+
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+
+LIVEKIT_URL=
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
+
+FIREBASE_ADMIN_CREDENTIALS=
+STORAGE_CONFIGURATION=
+
+Keep all server secrets exclusively on the backend.
+
+Do not invent credentials.
+
+Do not put private credentials in source code or commit them to Git.
+
+---
+
+# 29. DEVELOPMENT INSTRUCTIONS
+
+This is a substantial software project.
+
+Do not try to generate a collection of disconnected pages and claim that the platform is complete.
+
+Build it systematically.
+
+### Stage 1 — Project foundation
+- Initialise React and TypeScript.
+- Configure Tailwind.
+- Establish design system.
+- Build routing.
+- Configure Firebase.
+- Implement authentication.
+- Implement user roles.
+- Build onboarding.
+
+### Stage 2 — Dashboards and organisation management
+- Teacher dashboard.
+- Student dashboard.
+- Institution dashboard.
+- Super-admin dashboard.
+- Organisation memberships.
+- Role-based navigation.
+
+### Stage 3 — Courses and enrolment
+- Course creation.
+- Course management.
+- Student enrolment.
+- Invitation links.
+- Joining codes.
+- Learning materials.
+
+### Stage 4 — Live classroom
+- LiveKit integration.
+- Token generation backend.
+- Classroom lobby.
+- Audio and video.
+- Screen sharing.
+- Chat.
+- Raise hand.
+- Classroom modes.
+- Participant moderation.
+- Whiteboard.
+
+### Stage 5 — Learning management
+- Scheduling.
+- Assignments.
+- Quizzes.
+- Attendance.
+- Recordings.
+- Notifications.
+
+### Stage 6 — Administration and launch preparation
+- Security audit.
+- Performance optimisation.
+- Mobile testing.
+- Error handling.
+- Deployment.
+- Capacity testing.
+
+Keep all modules integrated with the same data model and authentication system.
+
+---
+
+# 30. CRITICAL DEVELOPMENT RULES
+
+1. Do not build fake buttons.
+2. Do not use static sample data as a replacement for real database functionality.
+3. Do not leave essential functionality as TODO comments.
+4. Do not expose private API keys.
+5. Do not bypass Firebase security rules.
+6. Do not implement fake classroom video functionality.
+7. Do not claim LiveKit is connected until a real session has been tested.
+8. Do not claim 300-participant capacity until load testing has confirmed it.
+9. Do not create duplicate user accounts for different roles.
+10. Do not allow users to access unauthorised organisation data.
+11. Do not implement payments or subscriptions.
+12. Do not overcomplicate the interface.
+13. Make all interfaces responsive.
+14. Provide meaningful loading, error and empty states.
+15. Use reusable components and a maintainable folder structure.
+16. Maintain TypeScript type safety.
+17. Document installation and deployment.
+18. Build one complete working module at a time.
+
+When external services require credentials or configuration, create the integration properly and explain exactly what configuration is missing. Never pretend that an unconfigured service is functional.
+
+---
+
+# 31. EXPECTED DELIVERABLES
+
+At the end of development, provide:
+
+1. Complete React and TypeScript application.
+2. Responsive UI.
+3. Firebase authentication.
+4. Firestore database integration.
+5. Firestore security rules.
+6. Storage security rules.
+7. Node.js backend.
+8. LiveKit integration.
+9. Classroom management system.
+10. Course management system.
+11. Student management system.
+12. Institution management.
+13. Assignment and quiz system.
+14. Attendance system.
+15. Recording system.
+16. Notification system.
+17. PWA configuration.
+18. Environment variable template.
+19. Deployment instructions.
+20. Technical documentation.
+
+---
+
+# FINAL PRODUCT DIRECTION
+
+Lectiva must feel like a real educational technology company built a serious product.
+
+It should be simple enough for an individual tutor to use and powerful enough to support a university.
+
+The experience should be intuitive for students, practical for teachers and comprehensive for educational institutions.
+
+Build with scalability in mind, but prioritise reliability and functionality over unnecessary complexity.
+
+**Product:** LECTIVA
+
+**Tagline:** Learn. Connect. Excel.
+
+**Parent company:** CoreStack Digital.
+
+**Initial business model:** Free access. No payments or subscriptions.
+
+**Initial classroom capacity target:** 300 participants.
+
+**Live infrastructure:** LiveKit Cloud, with future self-hosting flexibility.
+
+**Primary goal:** Build a complete, working online learning and virtual classroom platform.
+
+Start by establishing the project architecture and Stage 1. Before moving into each subsequent stage, verify that the previous stage works correctly.
+
+Do not sacrifice functionality for visual appearance. Build a beautiful application, but make sure it actually works.
