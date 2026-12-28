@@ -25,6 +25,7 @@ import {
   Users,
   Video,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -75,7 +76,9 @@ export const LiveClassroomPage: React.FC<{
 
   const [session, setSession] = useState<Session | null>(null);
   const [stage, setStage] = useState<'video' | 'whiteboard' | 'screen' | 'slides'>('whiteboard');
-  const [sidePanel, setSidePanel] = useState<'chat' | 'participants' | 'polls' | null>('chat');
+  const [sidePanel, setSidePanel] = useState<'chat' | 'participants' | 'polls' | null>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? null : 'chat'
+  );
   const [messages, setMessages] = useState<SessionMessage[]>([]);
   const [chatText, setChatText] = useState('');
   const [asAnnouncement, setAsAnnouncement] = useState(false);
@@ -94,6 +97,7 @@ export const LiveClassroomPage: React.FC<{
   // LiveKit token state
   const [lkToken, setLkToken] = useState<{ token: string; url: string } | null>(null);
   const [lkMissing, setLkMissing] = useState<string[] | null>(null);
+  const [lkUnavailableStatus, setLkUnavailableStatus] = useState<number | null>(null);
   const [micOn, setMicOn] = useState(false);
   const [camOn, setCamOn] = useState(false);
 
@@ -204,6 +208,7 @@ export const LiveClassroomPage: React.FC<{
             const errBody = (await res.json()) as { missingEnvVars?: string[] };
             if (!cancelled) setLkMissing(errBody.missingEnvVars ?? ['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']);
           } else if (!cancelled) {
+            setLkUnavailableStatus(res.status);
             setLkMissing(['API_UNAVAILABLE']);
           }
         }
@@ -336,6 +341,10 @@ export const LiveClassroomPage: React.FC<{
       } catch {
         // Ignore malformed messages
       }
+    };
+
+    ws.onerror = () => {
+      // Optional WebSocket hub is unavailable on serverless hosts (e.g., Vercel); LiveKit and Firestore remain active.
     };
 
     return () => {
@@ -614,7 +623,8 @@ export const LiveClassroomPage: React.FC<{
                     <>
                       <h3 className="mt-3 text-base font-semibold text-white">LiveKit video service unavailable</h3>
                       <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-400">
-                        The live video token endpoint (<span className="font-mono text-slate-200">/api/livekit/token</span>) could not be reached on this URL. If you are viewing a published/shared link, republish the app so the backend server is up to date.
+                        The live video token endpoint (<span className="font-mono text-slate-200">/api/livekit/token</span>) returned a non-server response
+                        {lkUnavailableStatus ? ` (HTTP ${lkUnavailableStatus})` : ''} on this link. This usually means you are opening a static deployment or an outdated shared link where the backend server is not running. Use the live app server URL or republish the app with its backend active.
                       </p>
                     </>
                   ) : (
@@ -672,10 +682,10 @@ export const LiveClassroomPage: React.FC<{
           </div>
         </div>
 
-        {/* Side Panel */}
+        {/* Side Panel (docked on md+, full-screen overlay drawer on mobile) */}
         {sidePanel && (
-          <aside className="hidden md:flex w-80 shrink-0 flex-col border-l border-slate-800 bg-slate-900">
-            <div className="flex border-b border-slate-800 text-xs font-medium">
+          <aside className="fixed inset-0 z-50 flex flex-col bg-slate-900 md:static md:z-auto md:w-80 md:shrink-0 md:border-l md:border-slate-800">
+            <div className="flex items-center border-b border-slate-800 text-xs font-medium">
               {[
                 { id: 'chat' as const, label: 'Chat', icon: MessageSquare },
                 { id: 'participants' as const, label: 'People', icon: Users },
@@ -698,6 +708,14 @@ export const LiveClassroomPage: React.FC<{
                   </button>
                 );
               })}
+              <button
+                type="button"
+                aria-label="Close panel"
+                onClick={() => setSidePanel(null)}
+                className="md:hidden px-3.5 py-3 text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
             {sidePanel === 'chat' && (
