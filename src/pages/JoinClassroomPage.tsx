@@ -60,9 +60,10 @@ export const JoinClassroomPage: React.FC<{ onNavigate: (path: string) => void; i
   const handleJoin = async () => {
     if (!lookupResult || !profile) return;
     setJoining(true);
+    setError(null);
     try {
-      const status = lookupResult.requireApproval ? 'pending' : 'active';
-      await enrollStudent({
+      const requestedStatus = lookupResult.requireApproval ? 'pending' : 'active';
+      const enrollment = await enrollStudent({
         courseId: lookupResult.courseId,
         courseTitle: lookupResult.courseTitle,
         studentId: profile.uid,
@@ -70,19 +71,24 @@ export const JoinClassroomPage: React.FC<{ onNavigate: (path: string) => void; i
         teacherId: lookupResult.teacherId,
         organizationId: lookupResult.organizationId,
         method: initialCode ? 'invite_link' : 'code',
-        status,
+        status: requestedStatus,
       });
-      await createNotification({
-        userId: lookupResult.teacherId,
-        senderId: profile.uid,
-        category: 'enrolment',
-        title: status === 'pending' ? 'New enrolment request' : 'New student enrolled',
-        body: `${profile.fullName} joined ${lookupResult.courseTitle} via code ${lookupResult.code}.`,
-        link: `/courses?id=${lookupResult.courseId}`,
-      });
-      setEnrolledStatus(status);
+      const finalStatus = enrollment.status === 'pending' ? 'pending' : 'active';
+      try {
+        await createNotification({
+          userId: lookupResult.teacherId,
+          senderId: profile.uid,
+          category: 'enrolment',
+          title: finalStatus === 'pending' ? 'New enrolment request' : 'New student enrolled',
+          body: `${profile.fullName} joined ${lookupResult.courseTitle} via code ${lookupResult.code}.`,
+          link: `/courses?id=${lookupResult.courseId}`,
+        });
+      } catch {
+        // Best-effort notification; enrolment succeeded
+      }
+      setEnrolledStatus(finalStatus);
       notify(
-        status === 'pending'
+        finalStatus === 'pending'
           ? 'Request sent. Waiting for teacher approval.'
           : `You are now enrolled in ${lookupResult.courseTitle}.`,
         'success'

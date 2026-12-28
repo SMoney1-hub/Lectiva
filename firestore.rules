@@ -710,7 +710,7 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     match /enrollments/{enrollmentId} {
       allow get: if isValidId(enrollmentId) && isSignedIn() && (
-        existing().studentId == request.auth.uid || existing().teacherId == request.auth.uid || isSuperAdmin()
+        resource == null || existing().studentId == request.auth.uid || existing().teacherId == request.auth.uid || isSuperAdmin()
       );
       allow list: if isSignedIn() && (
         existing().studentId == request.auth.uid || existing().teacherId == request.auth.uid || isSuperAdmin()

@@ -442,6 +442,16 @@ export async function updateCourse(
       ...updates,
       updatedAt: serverTimestamp(),
     });
+    if (updates.requireApproval !== undefined || updates.title !== undefined) {
+      const snap = await getDoc(doc(db, 'courses', courseId));
+      const joinCode = snap.exists() ? (snap.data() as Course).joinCode : '';
+      if (joinCode) {
+        const joinUpdates: Record<string, unknown> = { updatedAt: serverTimestamp() };
+        if (updates.requireApproval !== undefined) joinUpdates.requireApproval = updates.requireApproval;
+        if (updates.title !== undefined) joinUpdates.courseTitle = updates.title.trim().slice(0, 160);
+        await updateDoc(doc(db, 'joinCodes', joinCode), joinUpdates).catch(() => {});
+      }
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `courses/${courseId}`);
   }
@@ -534,7 +544,29 @@ export async function enrollStudent(params: {
   status: EnrollmentStatus;
 }): Promise<Enrollment> {
   const id = `${params.courseId}_${params.studentId}`;
+  const ref = doc(db, 'enrollments', id);
   const now = serverTimestamp();
+
+  // If enrolling via join code / invite link, return existing active/pending enrollment cleanly
+  // instead of hitting Firestore update rules (which only allow the teacher to update enrollments).
+  if (params.method !== 'manual') {
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        const existingData = existingSnap.data() as Enrollment;
+        if (existingData.status === 'removed') {
+          throw new Error('Your enrolment for this course was removed by the instructor. Please ask them to re-enrol you.');
+        }
+        return existingData;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('removed by the instructor')) {
+        throw err;
+      }
+      // Continue to create attempt if pre-check could not read
+    }
+  }
+
   const payload: Enrollment = {
     id,
     courseId: params.courseId,
@@ -549,7 +581,7 @@ export async function enrollStudent(params: {
     updatedAt: now,
   };
   try {
-    await setDoc(doc(db, 'enrollments', id), payload);
+    await setDoc(ref, payload);
     return payload;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `enrollments/${id}`);
