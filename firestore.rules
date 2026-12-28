@@ -777,7 +777,7 @@ service cloud.firestore {
     // Sessions & Live Chat Messages
     // ------------------------------------------------------------------
     match /sessions/{sessionId} {
-      allow get: if isValidId(sessionId) && isSignedIn() && (existing().teacherId == request.auth.uid || isEnrolledInCourse(existing().courseId) || isSuperAdmin());
+      allow get: if isValidId(sessionId) && isSignedIn() && (resource == null || existing().teacherId == request.auth.uid || isEnrolledInCourse(existing().courseId) || isSuperAdmin());
       allow list: if isSignedIn() && (
         existing().teacherId == request.auth.uid
         || isSuperAdmin()

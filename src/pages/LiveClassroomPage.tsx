@@ -62,7 +62,11 @@ interface ActivePollView {
   counts: number[];
 }
 
-export const LiveClassroomPage: React.FC<{ sessionId: string; onNavigate: (path: string) => void }> = ({
+export const LiveClassroomPage: React.FC<{
+  sessionId: string;
+  courseId?: string;
+  onNavigate: (path: string) => void;
+}> = ({
   sessionId,
   onNavigate,
 }) => {

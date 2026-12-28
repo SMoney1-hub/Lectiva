@@ -166,13 +166,15 @@ const RouterView: React.FC = () => {
 
   // Full-screen classroom routes
   if (pathname === '/classroom/lobby') {
-    const sessionId = params.get('sessionId') || params.get('session') || params.get('courseId') || '';
-    return <ClassroomLobbyPage sessionId={sessionId} onNavigate={navigate} />;
+    const sessionId = params.get('sessionId') || params.get('session') || '';
+    const courseId = params.get('courseId') || '';
+    return <ClassroomLobbyPage sessionId={sessionId} courseId={courseId} onNavigate={navigate} />;
   }
 
   if (pathname === '/classroom/live') {
-    const sessionId = params.get('sessionId') || params.get('session') || params.get('courseId') || '';
-    return <LiveClassroomPage sessionId={sessionId} onNavigate={navigate} />;
+    const sessionId = params.get('sessionId') || params.get('session') || '';
+    const courseId = params.get('courseId') || '';
+    return <LiveClassroomPage sessionId={sessionId} courseId={courseId} onNavigate={navigate} />;
   }
 
   // Authenticated workspace routes inside AppShell

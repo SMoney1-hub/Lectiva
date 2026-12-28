@@ -190,7 +190,7 @@ export const TeacherDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => onNavigate(`/classroom/lobby?session=${ses.id}`)}
+                    onClick={() => onNavigate(`/classroom/lobby?sessionId=${encodeURIComponent(ses.id)}&courseId=${encodeURIComponent(ses.courseId)}`)}
                     className="rounded-lg bg-academic-blue px-3.5 py-1.5 text-xs font-medium text-white hover:bg-academic-blue-hover whitespace-nowrap shrink-0"
                   >
                     {ses.status === 'live' ? 'Enter Class' : 'Start Live Class'}
@@ -318,7 +318,7 @@ export const StudentDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           </div>
           <button
             type="button"
-            onClick={() => onNavigate(`/classroom/lobby?session=${nextLive.id}`)}
+            onClick={() => onNavigate(`/classroom/lobby?sessionId=${encodeURIComponent(nextLive.id)}&courseId=${encodeURIComponent(nextLive.courseId)}`)}
             className="rounded-lg bg-academic-blue px-5 py-2.5 text-sm font-medium text-white hover:bg-academic-blue-hover"
           >
             Join Class

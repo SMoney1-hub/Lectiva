@@ -9,8 +9,16 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { getSession } from '../lib/firestore-service';
-import { formatInTimezone } from '../lib/domain';
+import {
+  createSession,
+  getCourse,
+  getSession,
+  listClassroomsForTeacher,
+  listSessionsForCourse,
+  listSessionsForTeacher,
+  updateSessionState,
+} from '../lib/firestore-service';
+import { DEFAULT_TIMEZONE, formatInTimezone } from '../lib/domain';
 import type { Session } from '../lib/types';
 
 interface LiveKitStatusResponse {
@@ -21,14 +29,17 @@ interface LiveKitStatusResponse {
   missingEnvVars: string[];
 }
 
-export const ClassroomLobbyPage: React.FC<{ sessionId: string; onNavigate: (path: string) => void }> = ({
-  sessionId,
-  onNavigate,
-}) => {
+export const ClassroomLobbyPage: React.FC<{
+  sessionId: string;
+  courseId?: string;
+  onNavigate: (path: string) => void;
+}> = ({ sessionId, courseId, onNavigate }) => {
   const { profile } = useAuth();
   const [session, setSession] = useState<Session | null>(null);
   const [lkStatus, setLkStatus] = useState<LiveKitStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [creatingInstant, setCreatingInstant] = useState(false);
   const [camEnabled, setCamEnabled] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
   const [deviceError, setDeviceError] = useState<string | null>(null);
@@ -41,16 +52,47 @@ export const ClassroomLobbyPage: React.FC<{ sessionId: string; onNavigate: (path
   useEffect(() => {
     let active = true;
     (async () => {
+      setLoading(true);
+      setLoadError(null);
       try {
-        const [ses, res] = await Promise.all([
-          getSession(sessionId),
-          fetch('/api/livekit/status').then((r) => r.json() as Promise<LiveKitStatusResponse>),
-        ]);
+        const res = await fetch('/api/livekit/status').then(
+          (r) => r.json() as Promise<LiveKitStatusResponse>
+        );
         if (!active) return;
-        setSession(ses);
         setLkStatus(res);
+
+        let found: Session | null = null;
+        if (sessionId && !sessionId.startsWith('crs_')) {
+          try {
+            found = await getSession(sessionId);
+          } catch (err) {
+            if (!courseId) {
+              setLoadError(err instanceof Error ? err.message : 'Unable to load lecture session.');
+            }
+          }
+        }
+
+        const effectiveCourseId = courseId || (sessionId.startsWith('crs_') ? sessionId : '');
+        if (!found && effectiveCourseId && profile) {
+          try {
+            const list = isHost
+              ? (await listSessionsForTeacher(profile.uid)).filter((s) => s.courseId === effectiveCourseId)
+              : await listSessionsForCourse(effectiveCourseId);
+            found =
+              list.find((s) => s.status === 'live') ??
+              list.find((s) => s.status === 'scheduled') ??
+              null;
+          } catch (err) {
+            setLoadError(err instanceof Error ? err.message : 'Unable to look up course sessions.');
+          }
+        }
+
+        if (!active) return;
+        setSession(found);
       } catch (err) {
-        console.error('Lobby load error:', err);
+        if (active) {
+          setLoadError(err instanceof Error ? err.message : 'Lobby failed to load.');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -59,7 +101,49 @@ export const ClassroomLobbyPage: React.FC<{ sessionId: string; onNavigate: (path
       active = false;
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
-  }, [sessionId]);
+  }, [sessionId, courseId, profile?.uid, isHost]);
+
+  const handleCreateInstantSession = async () => {
+    if (!profile) return;
+    const effectiveCourseId = courseId || (sessionId.startsWith('crs_') ? sessionId : '');
+    if (!effectiveCourseId) {
+      onNavigate('/classrooms');
+      return;
+    }
+    setCreatingInstant(true);
+    setLoadError(null);
+    try {
+      const course = await getCourse(effectiveCourseId);
+      if (!course) {
+        setLoadError('Course not found.');
+        return;
+      }
+      const rooms = await listClassroomsForTeacher(profile.uid);
+      const room = rooms.find((r) => r.courseId === course.id);
+      const created = await createSession({
+        courseId: course.id,
+        courseTitle: course.title,
+        classroomId: room?.id ?? course.id,
+        title: `${course.title} — Live Class`,
+        description: 'Instant live classroom session',
+        teacherId: profile.uid,
+        teacherName: profile.fullName,
+        organizationId: course.organizationId,
+        scheduledStart: new Date().toISOString(),
+        scheduledEnd: new Date(Date.now() + 60 * 60_000).toISOString(),
+        timezone: profile.timezone || DEFAULT_TIMEZONE,
+        recurrence: 'none',
+        autoRecord: room?.defaultAutoRecord ?? false,
+      });
+      await updateSessionState(created.id, { status: 'live' });
+      setSession({ ...created, status: 'live' });
+      onNavigate(`/classroom/lobby?sessionId=${encodeURIComponent(created.id)}&courseId=${encodeURIComponent(course.id)}`);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Could not start live session.');
+    } finally {
+      setCreatingInstant(false);
+    }
+  };
 
   const togglePreviewCamera = async () => {
     setDeviceError(null);
@@ -99,18 +183,33 @@ export const ClassroomLobbyPage: React.FC<{ sessionId: string; onNavigate: (path
   }
 
   if (!session) {
+    const hasCourse = Boolean(courseId || sessionId.startsWith('crs_'));
     return (
       <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center">
         <AlertCircle className="mx-auto h-8 w-8 text-slate-400" />
         <h2 className="mt-3 text-lg font-semibold text-slate-900">Session not found</h2>
-        <p className="mt-1 text-sm text-slate-600">This lecture session may have been removed or you lack permission.</p>
-        <button
-          type="button"
-          onClick={() => onNavigate('/schedule')}
-          className="mt-5 rounded-lg bg-academic-blue px-4 py-2 text-sm font-medium text-white"
-        >
-          Back to Schedule
-        </button>
+        <p className="mt-1 text-sm text-slate-600">
+          {loadError || 'This lecture session may have been removed or you lack permission.'}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {isHost && hasCourse && (
+            <button
+              type="button"
+              disabled={creatingInstant}
+              onClick={() => void handleCreateInstantSession()}
+              className="rounded-lg bg-academic-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-900 disabled:opacity-60"
+            >
+              {creatingInstant ? 'Starting...' : 'Start Instant Live Class'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('/schedule')}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Back to Schedule
+          </button>
+        </div>
       </div>
     );
   }
